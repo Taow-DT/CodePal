@@ -25,6 +25,16 @@ DEFAULT_CONFIG: Dict[str, Any] = {
     "workspace": "",
     # MCP servers to auto-connect on startup. Each: {"name","command","args","env"}.
     "mcp_servers": [],
+    # GitHub 更新插件配置。Token 只存本地，所有接口返回时脱敏。
+    "github": {
+        "token": "",
+        "owner": "",
+        "repo": "",
+        "branch": "main",
+        "release": False,
+        "version": "",
+        "exe_path": "dist/CodePal.exe",
+    },
 }
 
 
@@ -75,6 +85,9 @@ def mask_config(cfg: Dict[str, Any]) -> Dict[str, Any]:
     out = json.loads(json.dumps(cfg))
     if out.get("llm", {}).get("api_key"):
         out["llm"]["api_key"] = "********"
+    gh = out.get("github")
+    if isinstance(gh, dict) and gh.get("token"):
+        gh["token"] = "********"
     return out
 
 

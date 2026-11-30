@@ -30,6 +30,7 @@ from .config import load_config, save_config, mask_config
 from .llm import LLMClient, LLMError
 from .mcp import MCPRegistry, MCPError
 from .debug import DebugManager
+from .github_plugin import GitHubPlugin
 
 
 def _web_dir() -> Path:
@@ -51,6 +52,11 @@ class CodePalApp:
         self.config = load_config()
         self.mcp = MCPRegistry()
         self.debug = DebugManager()
+        self.github = GitHubPlugin(
+            config_get=lambda: self.config,
+            config_set=self.apply_config,
+            workspace_get=lambda: self.config.get("workspace", ""),
+        )
         self.llm: LLMClient | None = None
         self.agent: Agent | None = None
         self._rebuild()
@@ -137,6 +143,16 @@ class Handler(BaseHTTPRequestHandler):
             return self._debug_events(parse_qs(parsed.query))
         if path == "/api/pickfolder":
             return self._pick_folder()
+        if path == "/api/github/status":
+            return self._json(self.app.github.status())
+        if path == "/api/github/events":
+            q = parse_qs(parsed.query)
+            sid = q.get("session", [""])[0]
+            try:
+                after = int(q.get("after", ["-1"])[0])
+            except ValueError:
+                after = -1
+            return self._json(self.app.github.events(sid, after))
         return self._error(404, "Not found")
 
     def do_POST(self) -> None:  # noqa: N802
@@ -168,6 +184,16 @@ class Handler(BaseHTTPRequestHandler):
             return self._debug_stop(data)
         if path == "/api/exit":
             return self._exit_app()
+        if path == "/api/github/config":
+            return self._json(self.app.github.configure(data))
+        if path == "/api/github/check":
+            return self._json(self.app.github.check())
+        if path == "/api/github/sync":
+            return self._json(self.app.github.start(
+                data.get("message", ""),
+                bool(data.get("release", False)),
+                data.get("version", ""),
+            ))
         return self._error(404, "Not found")
 
     def _exit_app(self) -> None:

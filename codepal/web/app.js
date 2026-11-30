@@ -1536,7 +1536,7 @@ if (_stTheme) _stTheme.onclick = toggleTheme;
   }
   const ext = document.querySelector('.side-panel[data-panel="ext"] .side-ph');
   if (ext) {
-    ext.innerHTML = '<div style="font-size:13px;line-height:1.7">已安装扩展<br><div style="margin-top:6px">· Python 运行与调试（内置）<br>· 文件工具集（内置）<br>· MCP 连接器（设置中配置）</div></div>';
+    ext.innerHTML = '<div style="font-size:13px;line-height:1.7">已安装扩展<br><div style="margin-top:6px">· Python 运行与调试（内置）<br>· 文件工具集（内置）<br>· MCP 连接器（设置中配置）<br>· GitHub 更新插件（顶部「☁ GitHub」）</div></div>';
   }
 })();
 
@@ -1549,5 +1549,109 @@ if (_stTheme) _stTheme.onclick = toggleTheme;
     else if (choice === "2") { $("nfd-dir").textContent = currentPath || "(工作区根目录)"; $("nfd-name").value = ""; $("new-folder-modal").classList.remove("hidden"); $("nfd-name").focus(); }
     else if (choice === "3") refreshFiles(currentPath);
     else if (choice === "4") toggleSidebar();
+  };
+})();
+
+/* ============================================================
+ *  GitHub 更新插件：配置、连接检查、同步 / 发布与实时日志
+ * ============================================================ */
+(function () {
+  const modal = $("github-modal");
+  if (!modal) return;
+  let pollTimer = null;
+
+  function logLine(text, kind) {
+    const box = $("gh-log");
+    const line = document.createElement("div");
+    if (kind) line.className = kind;
+    line.textContent = text;
+    box.appendChild(line);
+    box.scrollTop = box.scrollHeight;
+  }
+
+  function payload() {
+    return {
+      token: $("gh-token").value.trim(),
+      owner: $("gh-owner").value.trim(),
+      repo: $("gh-repo").value.trim(),
+      branch: $("gh-branch").value.trim() || "main",
+      release: $("gh-release").checked,
+      version: $("gh-version").value.trim(),
+      exe_path: $("gh-exe").value.trim() || "dist/CodePal.exe",
+    };
+  }
+
+  async function loadStatus() {
+    try {
+      const s = await api("GET", "/api/github/status");
+      $("gh-owner").value = s.owner || "";
+      $("gh-repo").value = s.repo || "";
+      $("gh-branch").value = s.branch || "main";
+      $("gh-token").value = s.token_masked || "";
+      $("gh-version").value = s.version || "";
+      $("gh-exe").value = s.exe_path || "dist/CodePal.exe";
+      $("gh-release").checked = !!s.release;
+      $("gh-status").textContent = s.configured
+        ? `已配置：${s.owner}/${s.repo}（分支 ${s.branch}，Token ${s.token_hint || "已保存"}）`
+        : "未配置：请填写 Token、owner 与 repo。";
+    } catch (e) {
+      $("gh-status").textContent = "状态读取失败：" + e.message;
+    }
+  }
+
+  $("btn-github").onclick = () => { modal.classList.remove("hidden"); loadStatus(); };
+  $("btn-close-github").onclick = () => modal.classList.add("hidden");
+
+  $("gh-save").onclick = async () => {
+    const r = await api("POST", "/api/github/config", payload());
+    $("gh-status").textContent = r.ok ? "配置已保存。" : "保存失败。";
+    if (r.ok) loadStatus();
+  };
+
+  $("gh-check").onclick = async () => {
+    const r = await api("POST", "/api/github/check", payload());
+    $("gh-status").textContent = r.ok
+      ? `连接成功：${r.full_name}，分支 ${r.branch}，HEAD ${r.head}`
+      : "连接失败：" + r.error;
+  };
+
+  function stopPolling() {
+    if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+  }
+
+  function poll(sid) {
+    let after = -1;
+    stopPolling();
+    pollTimer = setInterval(async () => {
+      try {
+        const r = await api("GET", `/api/github/events?session=${encodeURIComponent(sid)}&after=${after}`);
+        if (!r.ok) { logLine(r.error || "事件读取失败", "error"); stopPolling(); return; }
+        for (const ev of r.events || []) {
+          logLine(ev.message || JSON.stringify(ev), ev.type === "log" ? "" : ev.type);
+        }
+        after = r.cursor;
+        if (r.ended) {
+          stopPolling();
+          $("gh-status").textContent = "同步已结束，请查看上方日志。";
+        }
+      } catch (e) {
+        logLine("轮询失败：" + e.message, "error");
+        stopPolling();
+      }
+    }, 700);
+  }
+
+  $("gh-sync").onclick = async () => {
+    const cfg = payload();
+    const saved = await api("POST", "/api/github/config", cfg);
+    if (!saved.ok) { logLine("配置保存失败", "error"); return; }
+    const message = $("gh-message").value.trim() || "chore: 从 CodePal 更新代码";
+    const r = await api("POST", "/api/github/sync", {
+      message, release: cfg.release, version: cfg.version,
+    });
+    if (!r.ok) { logLine("启动失败：" + r.error, "error"); return; }
+    $("gh-log").innerHTML = "";
+    logLine(`任务已启动（${r.session}）`, "ok");
+    poll(r.session);
   };
 })();

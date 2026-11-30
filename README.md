@@ -135,6 +135,19 @@ python -m codepal                      # 启动后浏览器自动打开
 
 ---
 
+## ☁ GitHub 更新插件
+
+界面顶部点击 **「☁ GitHub」** 即可把当前工作区内容直接提交到仓库，或在同一次操作里发布 Release、上传安装包——不需要打开终端敲 `git push`。
+
+1. 填写 `owner`（如 `Taow-DT`）、`repo`（如 `CodePal`）、`branch`（默认 `main`）、Personal Access Token（需 repo 权限；若发布 Release 还需 workflow 权限）。
+2. 点「检查连接」确认仓库可达，再点「保存配置」。Token 只写进本机 `%APPDATA%/CodePal/config.json`，所有接口返回时都脱敏。
+3. 填提交信息，点「开始更新」；如需发布，勾选「同时发布 Release」并填版本号（如 `v1.0.3`）与安装包路径（默认 `dist/CodePal.exe`）。
+4. 实时日志会显示远程 HEAD、文件处理进度、新提交 SHA、Release 与下载链接。
+
+底层用 GitHub REST API 创建 blob / tree / commit 并更新分支引用，因此即使本机 `github.com:443` 不可达、`git push` 失败，只要 `api.github.com` 可达就能完成更新。插件源码见 `codepal/github_plugin.py`。
+
+---
+
 ## ✅ 测试
 
 ```bash

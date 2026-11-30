@@ -80,4 +80,15 @@ codepal/agent.py       编排循环：模型 → 工具调用 → 结果回传 �
 | 端到端功能 | 后端 API 28 步 + 前端逐按钮 75 步（jsdom 加载真实页面） + 真实模型对话 | 115 步全部通过，无未捕获 JS 异常 |
 | 产物一致性 | 对比 `dist/CodePal.exe` 与桌面副本 SHA256 | 一致 |
 
+### 附加插件：GitHub 更新
+
+| 项目 | 说明 |
+| --- | --- |
+| 正式表述 | `codepal/github_plugin.py` 通过 GitHub REST API 创建 blob / tree / commit 并更新分支引用，可选用同一会话创建 tag、Release 并上传 EXE；通过 `/api/github/*` 暴露状态、配置、连接检查、异步同步与事件轮询 |
+| 大白话 | 界面上点「☁ GitHub」填好仓库和 Token，就能把当前文件夹直接传到 GitHub，还能顺手把安装包挂到 Release 上，不用开命令行 |
+| 为什么用 API 不用 `git push` | 当前环境 `github.com:443` 不可达导致 `git push` 失败，但 `api.github.com` 可达；用 Git Data API 效果等价于一次提交推送，且无需在本地安装 git 凭据 |
+| 安全约束 | Token 只写 `%APPDATA%/CodePal/config.json`；`GET /api/config` 与插件状态接口均脱敏；上传时排除 `.git`、`dist`、`config.json`、缓存与超过 2MB 的文件 |
+
+端到端验证：用临时工作区向 `plugin-test` 分支同步一个文件，事件流完整（`开始 → 连接 → 收集 → 创建树/提交 → 分支更新 → 全部完成`），远程 HEAD 从 `cca65158` 变为 `0960e7c8`，测试分支随后已删除。
+
 已知限制（如实记录）：AI 生成过程中暂无「停止生成」按钮，当前可中断的是调试会话（Shift+F5）与终端命令超时；报告与演示视频需由提交者按 `demo/demo.md` 录制补充。

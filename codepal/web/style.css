@@ -295,7 +295,17 @@ body.resizing { user-select: none; cursor: col-resize; }
 .modal-body .row { display: flex; gap: 12px; }
 .modal-body .row label { flex: 1; }
 .modal-body .hint { font-size: 14px; color: var(--text-dim); margin: 0; }
-.modal-foot { padding: 12px 18px; border-top: 1px solid var(--border-soft); display: flex; justify-content: flex-end; }
+.modal-foot { padding: 12px 18px; border-top: 1px solid var(--border-soft); display: flex; justify-content: flex-end; gap: 8px; }
+
+/* GitHub 更新插件日志 */
+.gh-log {
+  background: var(--code-bg); border: 1px solid var(--border-soft); border-radius: 6px;
+  padding: 10px 12px; max-height: 200px; overflow: auto; font-family: var(--mono);
+  font-size: 14px; line-height: 1.7; color: var(--text-dim); white-space: pre-wrap;
+}
+.gh-log .ok { color: #4ec9b0; }
+.gh-log .error { color: #f48771; }
+.gh-log .warn { color: #dcdcaa; }
 
 /* 按钮 */
 .btn { background: var(--surface-3); color: var(--text); border: 1px solid var(--border-soft); padding: 6px 12px; border-radius: 4px; cursor: pointer; font-size: 16px; }

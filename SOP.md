@@ -132,6 +132,15 @@ python packaging/build_windows.py
 
 ---
 
+## 6.5 用插件更新 GitHub（新增）
+
+1. 顶部点击「☁ GitHub」打开插件面板。
+2. 填 owner / repo / branch / Token → 「检查连接」→ 「保存配置」。
+3. 填提交信息；如要发版，勾选「同时发布 Release」，填版本号与安装包路径。
+4. 点「开始更新」，等待日志出现「全部完成」。日志会给出新提交 SHA 和 Release 下载链接。
+
+> Token 只存本机配置文件，界面和接口一律脱敏显示。插件走 GitHub API，不依赖本机 git 命令。
+
 ## 7. 常见问题速查
 
 | 现象 | 原因 | 处理 |

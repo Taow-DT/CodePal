@@ -24,6 +24,7 @@
     </div>
     <div class="mb-right">
       <button id="btn-agents" class="mb-agents">打开 Agents</button>
+      <button id="btn-github" class="mb-agents" title="把工作区更新到 GitHub 仓库 / 发布 Release">☁ GitHub</button>
       <button id="btn-layout" class="mb-ic" title="布局">▥</button>
       <button id="btn-account" class="mb-ic" title="账户">◯</button>
       <button id="btn-theme" class="mb-ic" title="切换深色 / 浅色主题">🌙</button>
@@ -260,6 +261,47 @@
       </div>
       <div class="modal-foot">
         <button id="btn-save-settings" class="btn primary">保存</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== GitHub 更新插件弹窗 ===== -->
+  <div id="github-modal" class="modal hidden">
+    <div class="modal-card wide">
+      <div class="modal-head">
+        <h2>☁ GitHub 更新插件</h2>
+        <button id="btn-close-github" class="icon-btn">✕</button>
+      </div>
+      <div class="modal-body">
+        <fieldset class="fieldset">
+          <legend>仓库连接（Token 只存本机，不外传）</legend>
+          <div class="row">
+            <label>所有者 owner<input id="gh-owner" placeholder="Taow-DT" /></label>
+            <label>仓库名 repo<input id="gh-repo" placeholder="CodePal" /></label>
+          </div>
+          <div class="row">
+            <label>分支<input id="gh-branch" placeholder="main" /></label>
+            <label>Personal Access Token<input id="gh-token" type="password" placeholder="ghp_..." /></label>
+          </div>
+          <p id="gh-status" class="hint">未配置。</p>
+        </fieldset>
+        <fieldset class="fieldset">
+          <legend>本次更新</legend>
+          <label>提交信息<input id="gh-message" placeholder="chore: 从 CodePal 更新代码" /></label>
+          <div class="row">
+            <label style="flex-direction:row;align-items:center;gap:8px">
+              <input id="gh-release" type="checkbox" style="width:auto" /> 同时发布 Release 并上传安装包
+            </label>
+            <label>版本号<input id="gh-version" placeholder="v1.0.3" /></label>
+          </div>
+          <label>安装包路径（发布时用）<input id="gh-exe" placeholder="dist/CodePal.exe" /></label>
+        </fieldset>
+        <div id="gh-log" class="gh-log">就绪。</div>
+      </div>
+      <div class="modal-foot">
+        <button id="gh-check" class="btn">检查连接</button>
+        <button id="gh-save" class="btn">保存配置</button>
+        <button id="gh-sync" class="btn primary">开始更新</button>
       </div>
     </div>
   </div>
