@@ -10,6 +10,16 @@
 
 > 👉 **普通用户只想用？** 不用读源码——直接去本仓库的 **[Releases](../../releases)** 页面下载 `CodePal.exe`，双击即可运行（无需安装 Python）。详见下方「📥 下载与使用」。
 
+## 🔗 快速链接（交付/分享用）
+
+| 内容 | 链接 |
+| --- | --- |
+| 仓库主页（Public） | `https://github.com/Taow-DT/CodePal` |
+| 最新安装包（v1.0.4） | `https://github.com/Taow-DT/CodePal/releases/download/v1.0.4/CodePal.exe` |
+| 演示录屏 | 仓库内 `demo/demo.mp4`，点开文件页复制浏览器地址 |
+| 架构与取舍报告 | 仓库内 `report.md` |
+| 演示脚本 | 仓库内 `demo/demo.md` |
+
 ---
 
 ## ✨ 功能特性
@@ -50,7 +60,7 @@ E:/deepseek/zuoye/PY1103/
 │   └── web/                # 前端 SPA（index.html / style.css / app.js）
 ├── tests/                  # 单元 / 集成 / MCP 测试
 ├── packaging/              # PyInstaller 构建 + Inno 安装脚本
-└── demo/                   # 演示脚本（录制 demo.mp4 用）
+└── demo/                   # 演示脚本 demo.md + 录屏 demo.mp4
 ```
 
 ---
@@ -141,7 +151,7 @@ python -m codepal                      # 启动后浏览器自动打开
 
 1. 填写 `owner`（如 `Taow-DT`）、`repo`（如 `CodePal`）、`branch`（默认 `main`）、Personal Access Token（需 repo 权限；若发布 Release 还需 workflow 权限）。
 2. 点「检查连接」确认仓库可达，再点「保存配置」。Token 只写进本机 `%APPDATA%/CodePal/config.json`，所有接口返回时都脱敏。
-3. 填提交信息，点「开始更新」；如需发布，勾选「同时发布 Release」并填版本号（如 `v1.0.3`）与安装包路径（默认 `dist/CodePal.exe`）。
+3. 填提交信息，点「开始更新」；如需发布，勾选「同时发布 Release」并填版本号（如 `v1.0.4`）与安装包路径（默认 `dist/CodePal.exe`）。
 4. 实时日志会显示远程 HEAD、文件处理进度、新提交 SHA、Release 与下载链接。
 
 底层用 GitHub REST API 创建 blob / tree / commit 并更新分支引用，因此即使本机 `github.com:443` 不可达、`git push` 失败，只要 `api.github.com` 可达就能完成更新。插件源码见 `codepal/github_plugin.py`。
@@ -202,18 +212,38 @@ iscc packaging/installer.iss             # 生成 release/CodePal-Setup.exe（�
 
 ## 🔖 发布新版本（维护者）
 
-代码已配好自动构建：给仓库打 tag 并 push，GitHub Actions 会在 Windows 上自动生成 `CodePal.exe` 并发布到 Releases。
+代码已配好自动构建：给仓库打 tag 并 push，GitHub Actions 会在 Windows 上自动生成 `CodePal.exe` 并发布到 Releases。当前最新发布版本为 **v1.0.4**。
 
 **方式 A（推荐，自动）**
 ```bash
-git tag v1.0.0
-git push origin v1.0.0          # 触发 .github/workflows/build.yml，自动构建并上传 exe 到 Release
+git tag v1.0.5
+git push origin v1.0.5          # 触发 .github/workflows/build.yml，自动构建并上传 exe 到 Release
 ```
 
 **方式 B（手动上传）**
 1. 本地运行 `python packaging/build_windows.py` 生成 `dist/CodePal.exe`；
 2. 在 GitHub 仓库 → Releases → New release → 把 `dist/CodePal.exe` 作为附件上传。
    （若本机装了 Inno Setup，可额外上传 `release/CodePal-Setup.exe` 正式安装包。）
+
+---
+
+## 📤 分享给他人 / 提交作业
+
+仓库为 **Public**，对方无需登录即可查看和下载。分享时直接发下面三个链接：
+
+```
+仓库：https://github.com/Taow-DT/CodePal
+安装包：https://github.com/Taow-DT/CodePal/releases/download/v1.0.4/CodePal.exe
+演示视频：仓库内 demo/demo.mp4
+```
+
+在 GitHub 页面上也可以：点绿色 **`<> Code`** 复制仓库地址；右侧 **Releases → v1.0.4** 进入后右键 `CodePal.exe` 复制下载链接。
+
+课程作业提交格式：
+
+> 学号：xxx　姓名：xxx  
+> 仓库链接：https://github.com/Taow-DT/CodePal  
+> Release 链接：https://github.com/Taow-DT/CodePal/releases/tag/v1.0.4
 
 ---
 
