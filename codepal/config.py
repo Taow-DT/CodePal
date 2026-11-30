@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import json
 import os
+import sys
 from pathlib import Path
 from typing import Any, Dict
 
@@ -50,6 +51,15 @@ def load_config(path: Path | None = None) -> Dict[str, Any]:
     if not cfg.get("workspace"):
         cfg["workspace"] = os.getcwd()
     cfg["workspace"] = os.path.abspath(os.path.expanduser(cfg["workspace"]))
+    # 目录被改名/移动后，旧路径会失效导致「目录不存在」。自动回退到 exe/项目所在目录，
+    # 并把新路径写回配置，避免每次启动都报错。
+    if not os.path.isdir(cfg["workspace"]):
+        fallback = os.path.dirname(sys.executable) if getattr(sys, "frozen", False) else os.getcwd()
+        cfg["workspace"] = os.path.abspath(fallback)
+        try:
+            save_config(cfg, path)
+        except Exception:
+            pass
     return cfg
 
 
