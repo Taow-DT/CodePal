@@ -84,9 +84,75 @@ def _show_fatal(message: str) -> None:
     logging.error("FATAL: %s", message)
 
 
+def _handoff_existing_instance(port: int = 8731) -> None:
+    """Keep a single server: ask any older instance to exit, then take over the port.
+
+    Without this, every double-click spawns a new process that falls back to a
+    random port while the browser keeps the stale page on the fixed port — the
+    reason UI fixes appeared to have no effect.
+    """
+    import subprocess
+    import time as _time
+    import urllib.error  # noqa: F401
+    import urllib.request
+
+    base = f"http://127.0.0.1:{port}"
+
+    def alive() -> bool:
+        try:
+            with urllib.request.urlopen(base + "/api/config", timeout=0.6) as r:
+                r.read(1)
+            return True
+        except Exception:
+            return False
+
+    if not alive():
+        return
+    logging.info("Existing CodePal on port %d detected; asking it to exit", port)
+    # New versions expose /api/exit — ask repeatedly in case several are stacked.
+    for _ in range(15):
+        try:
+            req = urllib.request.Request(
+                base + "/api/exit",
+                data=b"{}",
+                headers={"Content-Type": "application/json"},
+                method="POST",
+            )
+            with urllib.request.urlopen(req, timeout=1.0) as r:
+                r.read(1)
+        except Exception:
+            pass
+        if not alive():
+            break
+        _time.sleep(0.25)
+    # Fallback for old builds without /api/exit: force-stop other CodePal.exe.
+    if alive():
+        try:
+            ps = (
+                "$me=%d; $pp=%d; Get-CimInstance Win32_Process -Filter "
+                "\"Name='CodePal.exe'\" | Where-Object { $_.ProcessId -ne $me "
+                "-and $_.ProcessId -ne $pp } | ForEach-Object { "
+                "Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }"
+            ) % (os.getpid(), os.getppid())
+            subprocess.run(
+                ["powershell", "-NoProfile", "-NonInteractive", "-Command", ps],
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+                timeout=15,
+            )
+        except Exception as e:
+            logging.warning("force-stop of old instances failed: %s", e)
+        for _ in range(12):
+            if not alive():
+                break
+            _time.sleep(0.25)
+
+
 def main() -> None:
     try:
         _setup_logging()
+        _handoff_existing_instance(8731)
         app = CodePalApp()
         # Fixed, memorable port with a fallback to a random one if busy.
         server = make_server(app, "127.0.0.1", 8731)
