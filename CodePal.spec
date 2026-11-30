@@ -3,9 +3,9 @@
 
 a = Analysis(
     ['run.py'],
-    pathex=['E:/deepseek/zuoye/1103'],
+    pathex=['E:/deepseek/zuoye/PY1103'],
     binaries=[],
-    datas=[('E:/deepseek/zuoye/1103/codepal/web', 'codepal/web')],
+    datas=[('E:/deepseek/zuoye/PY1103/codepal/web', 'codepal/web')],
     hiddenimports=['codepal', 'codepal.server', 'codepal.agent', 'codepal.llm', 'codepal.mcp', 'codepal.tools', 'codepal.config', 'codepal.main'],
     hookspath=[],
     hooksconfig={},
