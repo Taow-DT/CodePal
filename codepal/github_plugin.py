@@ -302,9 +302,19 @@ class GitHubPlugin:
                     if asset["name"] == exe.name:
                         self._api("DELETE", base + f"/releases/assets/{asset['id']}")
                 session.log(f"上传安装包 {exe.name}（{exe.stat().st_size} 字节）…")
+                # GitHub 资产上传要求 multipart/form-data；裸 octet-stream 会被
+                # 拒绝并返回 400 Multipart form data required。
+                boundary = "----CodePalUploadBoundary"
+                head = (
+                    f"--{boundary}\r\n"
+                    f'Content-Disposition: form-data; name="file"; filename="{exe.name}"\r\n'
+                    "Content-Type: application/octet-stream\r\n\r\n"
+                ).encode("utf-8")
+                tail = f"\r\n--{boundary}--\r\n".encode("utf-8")
                 asset = self._api(
                     "POST", f"/releases/{rel['id']}/assets?name={exe.name}",
-                    raw=exe.read_bytes(), content_type="application/octet-stream",
+                    raw=head + exe.read_bytes() + tail,
+                    content_type=f"multipart/form-data; boundary={boundary}",
                     root=UPLOAD_ROOT, timeout=300,
                 )
                 session.log(f"安装包已上传：{asset['browser_download_url']}", "ok")
