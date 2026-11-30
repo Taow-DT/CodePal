@@ -24,11 +24,15 @@
     </div>
     <div class="mb-right">
       <button id="btn-agents" class="mb-agents">打开 Agents</button>
-      <button class="mb-ic" title="布局">▥</button>
-      <button class="mb-ic" title="账户">◯</button>
+      <button id="btn-layout" class="mb-ic" title="布局">▥</button>
+      <button id="btn-account" class="mb-ic" title="账户">◯</button>
       <button id="btn-theme" class="mb-ic" title="切换深色 / 浅色主题">🌙</button>
       <button id="btn-settings-top" class="mb-ic" title="设置">⚙</button>
-      <span class="mb-win">—&nbsp;□&nbsp;✕</span>
+      <span class="mb-win">
+        <button id="win-min" class="win-ctrl" title="最小化（挂后台）">—</button>
+        <button id="win-max" class="win-ctrl" title="最大化">□</button>
+        <button id="win-close" class="win-ctrl close" title="退出 CodePal">✕</button>
+      </span>
     </div>
   </div>
 
@@ -55,10 +59,6 @@
         <svg viewBox="0 0 24 24"><rect x="4" y="4" width="6.5" height="6.5" rx="1" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
       </button>
       <div class="ab-spacer"></div>
-      <button class="ab-icon ai" data-panel="ai" title="CodePal">
-        <svg viewBox="0 0 24 24"><path d="M12 2l1.6 4.8L18 8.4l-4.4 1.6L12 15l-1.6-4.8L6 8.4l4.4-1.6z" fill="currentColor"/></svg>
-        <span class="ab-badge">1</span>
-      </button>
       <button class="ab-icon" data-panel="settings" title="设置">
         <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2" stroke="currentColor" stroke-width="1.6"/></svg>
       </button>
@@ -74,7 +74,7 @@
             <button id="exp-newfolder" class="side-act" title="新建文件夹">📁＋</button>
             <button id="exp-refresh" class="side-act" title="刷新">⟳</button>
             <button id="exp-collapse" class="side-act" title="收起侧栏">⟨</button>
-            <span class="side-dots">···</span>
+            <span id="side-dots" class="side-dots" title="更多">···</span>
           </span>
         </div>
         <div id="ws-label" class="ws-label">CODE</div>
@@ -84,11 +84,11 @@
       </div>
       <div class="side-panel" data-panel="search">
         <div class="side-head"><span>搜索</span></div>
-        <div class="side-ph">（演示）在资源管理器中输入以检索文件。</div>
+        <div class="side-ph"></div>
       </div>
       <div class="side-panel" data-panel="scm">
         <div class="side-head"><span>源代码管理</span></div>
-        <div class="side-ph">（演示）未连接 git 仓库。</div>
+        <div class="side-ph"></div>
       </div>
       <div class="side-panel" data-panel="run">
         <div class="side-head"><span>运行和调试</span></div>
@@ -97,12 +97,11 @@
             <button id="run-debug-btn" class="btn primary">▶ 启动调试</button>
             <button id="run-run-btn" class="btn">▶ 运行</button>
           </div>
-          <p class="hint">在左侧行号上点击即可设置/取消断点；调试时命中断点会显示当前变量，可用「继续 / 单步 / 停止」控制。</p>
         </div>
       </div>
       <div class="side-panel" data-panel="ext">
         <div class="side-head"><span>扩展</span></div>
-        <div class="side-ph">（演示）暂无扩展。</div>
+        <div class="side-ph"></div>
       </div>
     </div>
     <div class="resizer" id="res-sidebar" title="拖动调节宽度"></div>
@@ -117,25 +116,25 @@
       </div>
       <div class="editor-body">
         <div class="gutter" id="gutter"><div>1</div></div>
-        <textarea id="code-area" class="code-area" spellcheck="false" placeholder="// 从左侧资源管理器打开一个文件，或使用右侧 CodePal 让 AI 生成代码"></textarea>
+        <textarea id="code-area" class="code-area" spellcheck="false"></textarea>
       </div>
       <!-- 底部终端 -->
       <div class="terminal" id="terminal">
         <div class="term-tabs">
-          <span class="term-tab">问题</span>
-          <span class="term-tab">输出</span>
-          <span class="term-tab">调试控制台</span>
-          <span class="term-tab active">终端</span>
-          <span class="term-tab">端口</span>
+          <span class="term-tab" data-tab="problems">问题</span>
+          <span class="term-tab" data-tab="output">输出</span>
+          <span class="term-tab" data-tab="debug">调试控制台</span>
+          <span class="term-tab active" data-tab="terminal">终端</span>
+          <span class="term-tab" data-tab="ports">端口</span>
           <span id="debug-bar" class="debug-bar hidden">
             <button id="dbg-continue" class="dbg-btn" title="继续 (F5)">▶ 继续</button>
             <button id="dbg-step" class="dbg-btn" title="单步 (F10)">⏭ 单步</button>
             <button id="dbg-stop" class="dbg-btn stop" title="停止 (Shift+F5)">■ 停止</button>
           </span>
           <span class="term-spacer"></span>
-          <span class="term-ic" title="新建终端">⊞</span>
-          <span class="term-ic" title="清除">🗑</span>
-          <span class="term-ic">···</span>
+          <span id="term-new" class="term-ic" title="新建终端">⊞</span>
+          <span id="term-clear" class="term-ic" title="清除">🗑</span>
+          <span id="term-more" class="term-ic" title="更多">···</span>
         </div>
         <div class="term-body" id="term-body">
           <div id="term-log" class="term-log"></div>
@@ -154,7 +153,7 @@
         <span class="ai-tab active">CodePal</span>
         <span class="ai-head-actions">
           <button id="btn-newchat" class="ai-hbtn" title="新建对话">＋</button>
-          <button class="ai-hbtn" title="历史">🕘</button>
+          <button id="btn-history" class="ai-hbtn" title="历史">🕘</button>
           <button id="btn-settings" class="ai-hbtn" title="设置">⚙</button>
           <button id="btn-close-ai" class="ai-hbtn" title="收起面板">✕</button>
           <span class="ai-dots">···</span>
@@ -162,37 +161,39 @@
       </div>
       <div class="ai-body" id="messages">
         <div class="ai-welcome" id="ai-welcome">
-          <div class="ai-title">让想法成为现实 ✨</div>
-          <div class="ai-sub">一站式产品工作室，助你规划、开发和发布应用。</div>
+          <div class="ai-cover-title">让想法成为现实 ✨</div>
+          <div class="ai-cover-sub">一站式产品工作室，助你规划、开发和发布应用。</div>
           <div class="ai-card">
-            <div class="ai-card-title">👋 欢迎来到 vibe 编程的世界</div>
-            <ul>
-              <li>快速 MVP 原型开发</li>
-              <li>Figma 设计稿映射维护代码</li>
-              <li>0 后端经验开发动态网站</li>
-            </ul>
+            <div class="ai-card-text">
+              <div class="ai-card-title">👋 欢迎来到 vibe 编程的世界</div>
+              <ul>
+                <li>快速 MVP 原型开发</li>
+                <li>Figma 设计稿映射维护代码</li>
+                <li>0 后端经验开发动态网站</li>
+              </ul>
+            </div>
+            <div class="ai-card-art">🤖</div>
           </div>
         </div>
       </div>
       <div class="ai-composer">
         <div class="ai-toolbar">
-          <button class="tb-ic" title="提及">@</button>
-          <button class="tb-ic" title="图片">🖼</button>
-          <button class="tb-ic" title="代码块">¶</button>
-          <button class="tb-ic" title="终端">▦</button>
-          <button class="tb-ic" title="列表">≡</button>
-          <button class="tb-ic" title="回到顶部">↑</button>
+          <button class="tb-ic" data-act="at" title="提及文件">@</button>
+          <button class="tb-ic" data-act="image" title="插入图片">🖼</button>
+          <button class="tb-ic" data-act="code" title="插入代码块">¶</button>
+          <button class="tb-ic" data-act="table" title="插入表格">▦</button>
+          <button class="tb-ic" data-act="list" title="插入列表">≡</button>
+          <button class="tb-ic" data-act="top" title="回到顶部">↑</button>
         </div>
-        <textarea id="chat-input" placeholder="给 CodePal 下达指令，例如：用 Python 写一个快速排序"></textarea>
+        <textarea id="chat-input" placeholder="输入消息…"></textarea>
         <div class="ai-sendrow">
-          <button class="ai-chip">Chat ▾</button>
-          <button class="ai-chip">Hv3 ▾</button>
-          <button class="ai-chip">Skills ▾</button>
+          <span class="ag-chip-wrap"><button class="ai-chip" id="ai-model">Craft ▾</button></span>
+          <span class="ag-chip-wrap"><button class="ai-chip" id="ai-engine">Hv3 ▾</button></span>
+          <span class="ag-chip-wrap"><button class="ai-chip" id="ai-skills">Skills ▾</button></span>
           <span class="ai-spacer"></span>
+          <button class="ai-folder" title="选择文件夹">📁 选择文件夹</button>
           <button id="btn-send" class="ai-send" title="发送">➤</button>
-          <button class="ai-rocket" title="运行">🚀</button>
         </div>
-        <div class="ai-foot">内容由 AI 生成，仅供参考</div>
       </div>
     </aside>
   </div>
@@ -245,7 +246,6 @@
           <label>工作区路径
             <input id="cfg-workspace" placeholder="留空使用当前目录" />
           </label>
-          <p class="hint">CodePal 使用 Open AI 兼容接口，可对接 DeepSeek / OpenAI 等。</p>
         </fieldset>
         <fieldset class="fieldset">
           <legend>🔌 MCP 工具服务</legend>
@@ -286,7 +286,7 @@
         <button id="btn-close-newfile" class="icon-btn">✕</button>
       </div>
       <div class="modal-body">
-        <p class="hint">将在当前目录 <code id="nf-dir">.</code> 下创建文件。可包含子目录，例如 <code>sub/a.py</code>。</p>
+        <p class="hint">当前目录：<code id="nf-dir">.</code></p>
         <label>文件名
           <input id="nf-name" placeholder="例如 hello.py" autocomplete="off" spellcheck="false" />
         </label>
@@ -306,7 +306,7 @@
         <button id="btn-close-newfolder" class="icon-btn">✕</button>
       </div>
       <div class="modal-body">
-        <p class="hint">将在当前目录 <code id="nfd-dir">.</code> 下创建文件夹。</p>
+        <p class="hint">当前目录：<code id="nfd-dir">.</code></p>
         <label>文件夹名称
           <input id="nfd-name" placeholder="例如 my_project" autocomplete="off" spellcheck="false" />
         </label>
@@ -348,6 +348,122 @@
           <li><b>查找</b>：菜单「编辑」→「查找」，输入关键词跳转到下一处匹配。</li>
           <li><b>AI 对话</b>：右侧面板下达需求；首次使用请先在「设置」中配置 API Key。</li>
         </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== 退出选择 ===== -->
+  <div id="exit-modal" class="modal hidden">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2>退出 CodePal</h2>
+        <button id="btn-close-exit" class="icon-btn">✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="hint" style="font-size:13px;color:var(--text)">关闭网页不会结束后台服务。请选择：</p>
+        <button id="exit-quit" class="btn" style="justify-content:flex-start;text-align:left;padding:12px">
+          <b style="color:var(--text-bright)">彻底结束程序</b><br><span style="font-size:11px;color:var(--text-dim)">退出后台服务，释放端口；下次需重新双击启动</span>
+        </button>
+        <button id="exit-background" class="btn" style="justify-content:flex-start;text-align:left;padding:12px">
+          <b style="color:var(--text-bright)">保持后台运行</b><br><span style="font-size:11px;color:var(--text-dim)">仅关闭此页面，服务继续运行，可随时重新打开</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== Agents 窗口（独立弹窗） ===== -->
+  <div id="agents-modal" class="agents-modal hidden">
+    <div class="agents-window">
+      <div class="agents-titlebar">
+        <span class="agents-title">Agents</span>
+        <span class="agents-win-ctrl">
+          <button class="aw-ctrl" title="最小化">—</button>
+          <button class="aw-ctrl" title="最大化">□</button>
+          <button id="btn-close-agents" class="aw-ctrl" title="关闭">✕</button>
+        </span>
+      </div>
+      <div class="agents-main">
+        <!-- 左侧任务栏 -->
+        <div class="agents-side">
+          <div class="ag-brand"><span class="ag-brand-logo">✦</span> CODEBUDD<span class="ag-brand-ver">▾ 4.6.0</span></div>
+          <div class="ag-side-tools">
+            <div class="ag-search"><span>🔍</span><input id="ag-search" placeholder="搜索任务" /></div>
+            <button class="ag-newtask" id="ag-newtask">✎ 新建任务</button>
+          </div>
+          <div class="ag-nav-item active" data-nav="claw">🐾 Claw</div>
+          <div class="ag-nav-item" data-nav="skills">⚡ 技能</div>
+          <div class="ag-nav-item" data-nav="auto">◷ 自动化</div>
+          <div class="ag-nav-label">工作空间</div>
+          <div class="ag-nav-item indent" data-nav="code">code</div>
+          <div class="ag-task-list" id="ag-tasklist"></div>
+          <div class="ag-more hidden" id="ag-more">展开更多</div>
+        </div>
+        <!-- 右侧主区 -->
+        <div class="agents-stage">
+          <div class="ag-stage-top">
+            <button class="ag-stage-ic" id="ag-stage-new" title="新建任务">⊞</button>
+            <button class="ag-stage-ic" id="ag-stage-edit" title="重命名当前任务">✎</button>
+          </div>
+          <div class="ag-center" id="ag-center">
+            <div class="ag-welcome" id="ag-welcome">
+              <div class="ag-mascot">
+                <svg viewBox="0 0 120 110" width="120" height="110" aria-hidden="true">
+                  <g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M60 20 L40 8 M60 20 L80 8"/><circle cx="38" cy="7" r="3"/><circle cx="82" cy="7" r="3"/>
+                    <rect x="38" y="20" width="44" height="34" rx="12"/>
+                    <circle cx="52" cy="37" r="4.5"/><circle cx="68" cy="37" r="4.5"/>
+                    <path d="M56 46 Q60 50 64 46"/>
+                    <rect x="46" y="56" width="28" height="9" rx="3"/>
+                    <path d="M30 34 L20 30 M30 44 L18 46 M90 34 L100 30 M90 44 L102 46"/>
+                    <path d="M42 65 Q30 78 34 92 M78 65 Q90 78 86 92"/>
+                    <rect x="30" y="90" width="18" height="12" rx="5"/><rect x="72" y="90" width="18" height="12" rx="5"/>
+                    <path d="M50 74 L60 82 L70 74"/>
+                  </g>
+                </svg>
+              </div>
+              <div class="ag-slogan" id="ag-slogan">Claw Your Ideas Into Reality</div>
+              <div class="ag-slogan-sub" id="ag-slogan-sub">Triggered Anywhere, Completed Locally</div>
+              <div class="ag-segment">
+                <button class="ag-seg active" data-seg="开始">开始</button>
+                <button class="ag-seg" data-seg="代码开发">‹ 代码开发</button>
+                <button class="ag-seg primary" data-seg="日常办公">日常办公</button>
+                <button class="ag-seg" data-seg="任务">任务</button>
+              </div>
+            </div>
+            <div class="ag-messages hidden" id="ag-messages"></div>
+          </div>
+          <div class="ag-tags">
+            <button class="ag-tag" data-prompt="帮我整理一份文档大纲">▤ 文档处理</button>
+            <button class="ag-tag" data-prompt="分析一份财务报表数据">▣ 金融服务</button>
+            <button class="ag-tag" data-prompt="用 Python 做数据分析并可视化">▦ 数据分析及可视化</button>
+            <button class="ag-tag" data-prompt="整理我的个人工作台计划">☰ 个人工作台</button>
+            <button class="ag-tag" data-prompt="帮我做一份幻灯片大纲">▧ 幻灯片</button>
+            <button class="ag-tag" data-prompt="深度研究一个主题并总结">◈ 深度研究</button>
+            <button class="ag-tag" data-prompt="写一个视频生成脚本">▷ 视频生成</button>
+            <button class="ag-tag" data-prompt="处理一段声音文件">♪ 声音</button>
+          </div>
+          <div class="ag-composer">
+            <div class="ag-toolbar">
+              <button class="tb-ic" data-act="at" title="提及文件">@</button>
+              <button class="tb-ic" data-act="image" title="插入图片">🖼</button>
+              <button class="tb-ic" data-act="code" title="插入代码块">¶</button>
+              <button class="tb-ic" data-act="table" title="插入表格">▦</button>
+              <button class="tb-ic" data-act="list" title="插入列表">≡</button>
+              <button class="tb-ic" data-act="folder" title="选择文件夹">📁</button>
+              <button class="tb-ic" data-act="top" title="回到顶部">↑</button>
+            </div>
+            <div class="ag-input"><textarea id="ag-input" placeholder="输入消息…" rows="2"></textarea></div>
+            <div class="ag-sendrow">
+              <span class="ag-chip-wrap"><button class="ag-chip" id="ag-model">Craft ▾</button></span>
+              <span class="ag-chip-wrap"><button class="ag-chip" id="ag-engine">Hy4 flash 300K ▾</button></span>
+              <span class="ag-chip-wrap"><button class="ag-chip" id="ag-skills">Skills ▾</button></span>
+              <span class="ag-spacer"></span>
+              <button class="ag-folder" id="ag-folder">选择文件夹</button>
+              <button class="ag-send" id="ag-send" title="发送">➤</button>
+            </div>
+            <div class="ag-foot">内容由 AI 生成，请核实重要信息。</div>
+          </div>
+        </div>
       </div>
     </div>
   </div>
