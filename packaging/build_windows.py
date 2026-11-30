@@ -34,6 +34,8 @@ def main() -> None:
         "--hidden-import", "codepal.tools",
         "--hidden-import", "codepal.config",
         "--hidden-import", "codepal.main",
+        "--hidden-import", "codepal.debug",
+        "--hidden-import", "codepal.folderpicker",
     ]
     icon = os.path.join(ROOT, "packaging", "icon.ico")
     if os.path.exists(icon):
