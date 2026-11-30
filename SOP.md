@@ -2,7 +2,7 @@
 
 > 目标：照着这份 SOP，从零把 **CodePal（本地 AI 编程助手）** 跑起来，并成功让它「读 / 写 / 改 / 运行」代码、接上 MCP 工具、完成一次真实任务。
 >
-> 适用版本：本仓库 `E:/deepseek/zuoye/1103`，安装包 `dist/CodePal.exe`（单文件，双击即用）。
+> 适用版本：本仓库 `E:/deepseek/zuoye/PY1103`，安装包 `dist/CodePal.exe`（单文件，双击即用）。
 
 ---
 
@@ -22,13 +22,13 @@
 ## 1. 启动平台（两种方式任选）
 
 ### 方式 A：双击安装包（推荐，最简单）
-1. 打开 `E:/deepseek/zuoye/1103/dist/CodePal.exe`。
+1. 打开 `E:/deepseek/zuoye/PY1103/dist/CodePal.exe`。
 2. 程序会自动打开浏览器，地址形如 `http://127.0.0.1:xxxxx`。
 3. 若浏览器没弹出来：打开 `%TEMP%/CodePal/codepal.log`，找到 `started on http://127.0.0.1:xxxxx` 那行，手动访问该地址。
 
 ### 方式 B：源码运行
 ```bash
-cd E:/deepseek/zuoye/1103
+cd E:/deepseek/zuoye/PY1103
 python -m codepal
 ```
 同样会自动开浏览器。
@@ -114,7 +114,7 @@ curl -X POST http://127.0.0.1:<端口>/api/mcp/connect \
 ## 6. 验收 / 交付（对应课件「怎么算做好了」）
 
 ```bash
-cd E:/deepseek/zuoye/1103
+cd E:/deepseek/zuoye/PY1103
 # 跑测试（应全部 OK）
 python -m unittest tests.test_tools tests.test_agent tests.test_mcp -v
 

@@ -29,19 +29,23 @@
 ## 📁 目录结构
 
 ```
-E:/deepseek/zuoye/1103/
+E:/deepseek/zuoye/PY1103/
 ├── run.py                  # 程序入口（PyInstaller 打包目标）
 ├── pyproject.toml
 ├── requirements.txt
 ├── config.example.json     # 配置示例
-├── README.md
+├── README.md               # 使用说明
+├── report.md               # 架构 / 打包 / 工具取舍报告
+├── SOP.md                  # 标准操作流程
 ├── codepal/                # 核心包（纯标准库）
-│   ├── main.py             # 启动本地服务 + 打开浏览器
-│   ├── config.py           # 配置读写
+│   ├── main.py             # 启动本地服务 + 打开浏览器（含单实例接管）
+│   ├── config.py           # 配置读写（工作区失效自动回退）
 │   ├── llm.py              # OpenAI 兼容对话客户端
-│   ├── tools.py            # 四大工具 + 路径沙箱
+│   ├── tools.py            # 五个内置工具 + 路径沙箱
 │   ├── mcp.py              # 极简 MCP stdio 客户端 + 注册表
-│   ├── agent.py            # 智能体编排循环
+│   ├── agent.py            # 智能体编排循环（错误回传 / 防死循环）
+│   ├── debug.py            # sys.settrace 调试会话（断点 / 变量 / 继续）
+│   ├── folderpicker.py     # Windows 原生文件夹选择（ctypes，无依赖）
 │   ├── server.py           # 本地 HTTP 服务与 API
 │   └── web/                # 前端 SPA（index.html / style.css / app.js）
 ├── tests/                  # 单元 / 集成 / MCP 测试
@@ -75,7 +79,7 @@ E:/deepseek/zuoye/1103/
 
 ### 方式二：源码运行
 ```bash
-cd E:/deepseek/zuoye/1103
+cd E:/deepseek/zuoye/PY1103
 pip install -r requirements.txt        # 仅 PyInstaller 用于打包；运行本身无需安装
 python -m codepal                      # 启动后浏览器自动打开
 ```
@@ -105,14 +109,17 @@ python -m codepal                      # 启动后浏览器自动打开
 
 ---
 
-## 🛠️ 四大工具
+## 🛠️ 内置工具
+
+课件要求的四个工具完整实现，另加一个实用的目录创建工具（取舍见 `report.md`）：
 
 | 工具 | 作用 | 示例参数 |
 | --- | --- | --- |
 | `read_file` | 读取文件（带行号，超长自动截断） | `{"path": "src/main.py"}` |
 | `write_file` | 创建/覆盖写入文件（自动保留 `.bak` 备份） | `{"path": "a.py", "content": "print(1)"}` |
 | `edit_file` | 精确替换唯一匹配文本 | `{"path":"a.py","old_string":"x","new_string":"y"}` |
-| `run_bash` | 在工作区执行 shell 命令 | `{"command":"pytest", "timeout": 30}` |
+| `run_bash` | 在工作区执行 shell 命令（30 秒超时 + 输出截断） | `{"command":"python -m unittest discover -s tests", "timeout": 30}` |
+| `make_dir` | 递归创建目录（第五个工具，`mkdir -p` 语义） | `{"path": "src/newpkg"}` |
 
 ---
 
@@ -166,13 +173,17 @@ iscc packaging/installer.iss             # 生成 release/CodePal-Setup.exe（�
 │     │                                              │
 │     ├─ /api/chat ─► Agent 编排循环                  │
 │     │        ├─ LLMClient (OpenAI 兼容, urllib)     │
-│     │        ├─ 四大内置工具 (tools.py)             │
+│     │        ├─ 五个内置工具 (tools.py)             │
 │     │        └─ MCPRegistry (mcp.py) ─► MCP Server  │
+│     ├─ /api/debug/* ─► DebugManager (sys.settrace)  │
+│     ├─ /api/pickfolder ─► SHBrowseForFolderW        │
 │     └─ /api/tool/* , /api/files , /api/mcp/*        │
 └────────────────────────────────────────────────────┘
 ```
 
-**零第三方运行时依赖**：对话用 `urllib`、服务用 `http.server`、MCP 用 `subprocess` + JSON-RPC，全部标准库实现，便于打包与审计。
+**零第三方运行时依赖**：对话用 `urllib`、服务用 `http.server`、MCP 用 `subprocess` + JSON-RPC、原生选文件夹用 `ctypes`，全部标准库实现，便于打包与审计。
+
+调用链真实可观测：每个工具调用产生 `tool_call` / `tool_result` 事件（含失败时的 stderr 与退出码），前端实时渲染；模型拿到失败输出后可自我修正再调用，实测「错误命令 → 修正命令 → 成功输出」轨迹完整。
 
 ---
 
