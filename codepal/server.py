@@ -17,6 +17,8 @@ from __future__ import annotations
 import json
 import os
 import sys
+import threading
+import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any, Dict
@@ -133,6 +135,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._json({"servers": self.app.mcp.snapshot()})
         if path == "/api/debug/events":
             return self._debug_events(parse_qs(parsed.query))
+        if path == "/api/pickfolder":
+            return self._pick_folder()
         return self._error(404, "Not found")
 
     def do_POST(self) -> None:  # noqa: N802
@@ -162,9 +166,41 @@ class Handler(BaseHTTPRequestHandler):
             return self._debug_command(data)
         if path == "/api/debug/stop":
             return self._debug_stop(data)
+        if path == "/api/exit":
+            return self._exit_app()
         return self._error(404, "Not found")
 
+    def _exit_app(self) -> None:
+        """彻底结束进程：先回包，再在后台线程里关闭服务并退出。"""
+        self._json({"ok": True})
+
+        def _shutdown() -> None:
+            time.sleep(0.4)  # 给响应包留出发送时间
+            try:
+                self.app.mcp.disconnect_all()
+            except Exception:
+                pass
+            try:
+                self.server.shutdown()
+                self.server.server_close()
+            except Exception:
+                pass
+            os._exit(0)  # --noconsole 无主线程可 join，强制退出整个进程
+
+        threading.Thread(target=_shutdown, daemon=True).start()
+
     # -- handlers -----------------------------------------------------------
+    def _pick_folder(self) -> None:
+        """弹出系统原生文件夹选择框，把选中的绝对路径返回给前端。"""
+        try:
+            from .folderpicker import pick_folder
+
+            initial = self.app.config.get("workspace", "")
+            path = pick_folder("选择文件夹", initial)
+            self._json({"ok": True, "path": path or ""})
+        except Exception as e:
+            self._json({"ok": False, "error": str(e)})
+
     def _stream_chat(self, data: Dict[str, Any]) -> None:
         self.send_response(200)
         self.send_header("Content-Type", "application/x-ndjson; charset=utf-8")
