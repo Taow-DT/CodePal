@@ -1,0 +1,8 @@
+﻿CodePal Windows 便携版
+
+解压后双击「启动 CodePal.cmd」。从左侧「··· → 模型配置」填写自己的模型 API Key。
+聊天区「＋」可添加文件和启用的 Skill。包内有三个 Skill 与 codepal-text MCP。
+文本 MCP 需要 PATH 中可调用的 Python。
+在「插件 → GitHub」连接账号，浏览仓库与目录，点击文件名在独立窗口预览文本。点「更新」刷新列表。
+上传文件请在聊天里告诉 Agent 文件、owner/repo 和分支，并核对确认卡片。
+压缩包内的模型 API Key 和 GitHub Token 均为空。转发时使用原始 ZIP。

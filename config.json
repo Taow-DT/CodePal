@@ -1,0 +1,24 @@
+{
+  "llm": {
+    "base_url": "https://api.deepseek.com/v1",
+    "api_key": "",
+    "model": "deepseek-chat"
+  },
+  "workspace": ".",
+  "mcp_servers": [
+    {
+      "name": "codepal-text",
+      "command": "python",
+      "args": [
+        "mcp/mcp_text.py"
+      ],
+      "timeout": 8
+    }
+  ],
+  "github": {
+    "token": "",
+    "owner": "",
+    "repo": "",
+    "branch": "main"
+  }
+}
