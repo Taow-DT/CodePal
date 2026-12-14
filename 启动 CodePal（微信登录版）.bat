@@ -1,59 +1,61 @@
 @echo off
 setlocal enabledelayedexpansion
 cd /d "%~dp0"
-title CodePal（微信登录版）
+title CodePal
 
 set "APPDIR=%~dp0"
 set "CODEPAL_CONFIG=%APPDIR%config.json"
-set "SV=%APPDIR%server"
+set "SV="
+for %%i in ("%~dp0..\智能体\server") do set "SV=%%~fi"
 
-rem ---- 选一个可用的 node ----
+rem ---- 选一个防火墙已放行的 node ----
 set "NODEEXE="
-if exist "%APPDIR%runtime\node.exe" set "NODEEXE=%APPDIR%runtime\node.exe"
-if not defined NODEEXE if exist "%ProgramFiles%\nodejs\node.exe" set "NODEEXE=%ProgramFiles%\nodejs\node.exe"
+set "NODEROOT=C:\Users\wangtao\.workbuddy\binaries\node\versions"
+if exist "%NODEROOT%" (
+  for /f "delims=" %%d in ('dir /b /ad /o-n "%NODEROOT%" 2^>nul') do (
+    if not defined NODEEXE if exist "%NODEROOT%\%%d\node.exe" set "NODEEXE=%NODEROOT%\%%d\node.exe"
+  )
+)
 if not defined NODEEXE set "NODEEXE=node"
 
 if not exist "%APPDIR%CodePal_微信登录版.exe" (
-  echo [错误] 找不到 CodePal_微信登录版.exe，请确认它和本脚本在同一目录。
+  echo [错误] 找不到 CodePal_微信登录版.exe，请确认和本脚本在同一目录。
   pause
   exit /b 1
 )
 
 rem ==================================================
-rem  第 1 步：先启动界面，CodePal 立刻开始加载
+rem  第 1 步：立刻启动 CodePal，界面马上出现
+rem  （不再等后端，这是之前慢的原因）
 rem ==================================================
 start "" "%APPDIR%CodePal_微信登录版.exe"
 
 rem ==================================================
-rem  第 2 步：后台静默准备登录服务（不阻塞界面）
+rem  第 2 步：后端准备（静默，正常 1 秒；此时 CodePal 已在加载）
+rem  用同步调用而不是新开窗口，避免多一个黑框
 rem ==================================================
 if exist "%SV%\ensure-server.js" (
-  if exist "%SV%\node_modules" (
-    start /min "" "%NODEEXE%" "%SV%\ensure-server.js"
-  ) else (
-    echo.
-    echo [提示] 首次使用微信登录 / 手机对话，需要先在 server 目录执行：
-    echo        npm install
-    echo        装好后重开本脚本即可。桌面端功能不受影响。
-  )
+  "%NODEEXE%" "%SV%\ensure-server.js" >nul 2>&1
 )
 
-rem ==================================================
-rem  第 3 步：显示手机访问地址
-rem ==================================================
+rem ---- 取手机地址（此时 CodePal 已在加载，不占用你的等待）----
+rem  注意：不能用 for /f ('...') 直接跑带引号的命令，cmd 会把引号吃掉
 set "LANURL="
+set "URLFILE=%TEMP%\codepal_url.txt"
 if exist "%SV%\lan-url.js" (
-  "%NODEEXE%" "%SV%\lan-url.js" > "%TEMP%\codepal_lan.txt" 2>nul
-  for /f "usebackq delims=" %%i in ("%TEMP%\codepal_lan.txt") do set "LANURL=%%i"
+  "%NODEEXE%" "%SV%\lan-url.js" > "%URLFILE%" 2>nul
+  for /f "usebackq delims=" %%i in ("%URLFILE%") do if not defined LANURL set "LANURL=%%i"
+  del "%URLFILE%" >nul 2>&1
 )
 if not defined LANURL set "LANURL=http://127.0.0.1:3000"
 
 echo.
-echo   CodePal 已启动。
+echo   手机浏览器打开：  !LANURL!
+echo   电脑和手机要连同一个网络。
 echo.
-echo   手机与电脑连同一网络后，用手机浏览器打开：
-echo       %LANURL%
+echo   点「微信登录」扫码，或手机直接开上面的地址。
 echo.
-echo   本窗口 2 秒后自动关闭，随时关掉不影响 CodePal。
-timeout /t 2 >nul
+
+rem 只停留 2 秒，然后自动关闭，不拖时间
+ping -n 3 127.0.0.1 >nul
 exit /b 0

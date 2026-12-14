@@ -1,14 +1,24 @@
 {
   "port": 3000,
   "host": "0.0.0.0",
-  "publicBaseUrl": "",
+  "publicBaseUrl": "http://127.0.0.1:3000",
   "devMode": true,
-  "codepalConfigPath": "../config.json",
-  "_note": "publicBaseUrl 留空时自动探测电脑局域网 IP（手机扫码用）；codepalConfigPath 指向上一层的 config.json，可复用你在 CodePal 里填的模型 Key",
+  "codepalConfigPath": "",
+  "_note": "codepalConfigPath 留空时自动读程序目录的 config.json（即下一级 ../config.json）来复用模型 Key；也可填绝对路径。publicBaseUrl 写 127.0.0.1 或留空时会自动探测电脑局域网 IP（手机扫码用）",
   "wechat": {
     "appId": "",
     "appSecret": ""
   },
   "jwtSecret": "codepal-local-secret-change-me",
-  "mobilePort": 80
+  "mobilePort": 80,
+  "asr": {
+    "enabled": true,
+    "python": "E:/py3.11/python.exe",
+    "daemon": "../asr/asr_daemon.py",
+    "modelDir": "../asr/funasr-model",
+    "threads": 4,
+    "timeout": 45000,
+    "startTimeout": 90000,
+    "warmup": true
+  }
 }

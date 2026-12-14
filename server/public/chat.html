@@ -34,6 +34,10 @@
   textarea:focus{outline:none;border-color:#07c160}
   .send{padding:0 18px;height:42px;border-radius:10px;font-size:15px}
   .send:disabled{background:#c8c9cc}
+  /* 语音输入 */
+  .voice{flex:none;width:42px;height:42px;border-radius:10px;border:1px solid #dee0e3;background:#fff;font-size:19px;line-height:1;display:grid;place-items:center;padding:0}
+  .voice.busy{opacity:.5}
+  .voice.rec{background:#07c160;border-color:#07c160;color:#fff}
   .mask{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:50}
   .card{width:320px;background:#fff;border-radius:16px;padding:22px;text-align:center;position:relative}
   .close{position:absolute;right:12px;top:8px;background:none;border:0;font-size:22px;color:#8a9099;cursor:pointer}
@@ -57,7 +61,8 @@
   </div>
   <div id="msgs"></div>
 </div>
-<div class="composer"><textarea id="input" placeholder="输入消息，Enter 发送"></textarea><button class="send btn" id="send" onclick="send()" disabled>发送</button></div>
+<div class="composer"><textarea id="input" placeholder="输入消息，Enter 发送"></textarea><button class="voice" id="vbtn" title="语音输入" aria-label="语音输入">🎤</button><button class="send btn" id="send" onclick="send()" disabled>发送</button></div>
+<input type="file" id="vfile" accept="audio/*" capture="microphone" hidden>
 <div class="mask" id="mask" style="display:none">
   <div class="card"><button class="close" onclick="closeLogin()">×</button><h2>微信扫码登录</h2>
     <div class="sub">手机浏览器扫码，确认后即可对话</div>
@@ -94,6 +99,85 @@ async function send(){const text=document.getElementById('input').value.trim();i
  }catch(e){b.textContent='出错：'+e.message}
  document.getElementById('send').disabled=false}
 document.getElementById('input').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send()}});
+
+/* ===== 语音输入：手机在 http 下拿不到麦克风，改走系统录音文件 → 上传识别 → 填进输入框 ===== */
+(function(){
+  const btn = document.getElementById('vbtn');
+  const file = document.getElementById('vfile');
+  const ta = document.getElementById('input');
+  const hint = document.getElementById('hint');
+  let busy = false;
+
+  function msg(t){ if (hint) { hint.textContent = t; } }
+
+  function insert(text){
+    const s = (typeof ta.selectionStart === 'number') ? ta.selectionStart : ta.value.length;
+    const e = (typeof ta.selectionEnd === 'number') ? ta.selectionEnd : ta.value.length;
+    ta.value = ta.value.slice(0, s) + text + ta.value.slice(e);
+    const p = s + text.length;
+    ta.focus();
+    try { ta.setSelectionRange(p, p); } catch (err) {}
+    ta.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+
+  function wavBase64(samples, rate){
+    const n = samples.length, buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf);
+    const w = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+    w(0,'RIFF'); v.setUint32(4, 36 + n*2, true); w(8,'WAVE'); w(12,'fmt ');
+    v.setUint32(16,16,true); v.setUint16(20,1,true); v.setUint16(22,1,true);
+    v.setUint32(24,rate,true); v.setUint32(28,rate*2,true); v.setUint16(32,2,true); v.setUint16(34,16,true);
+    w(36,'data'); v.setUint32(40, n*2, true);
+    let o = 44;
+    for (let i = 0; i < n; i++){ const x = Math.max(-1, Math.min(1, samples[i])); v.setInt16(o, x < 0 ? x*0x8000 : x*0x7fff, true); o += 2; }
+    const bytes = new Uint8Array(buf); let bin = '';
+    for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+    return btoa(bin);
+  }
+
+  async function blobToWav(blob){
+    const arr = await blob.arrayBuffer();
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    const ctx = new Ctx();
+    let audio;
+    try { audio = await ctx.decodeAudioData(arr.slice(0)); } finally { try { ctx.close(); } catch (e) {} }
+    const ch = audio.numberOfChannels, len = audio.length, mono = new Float32Array(len);
+    for (let c = 0; c < ch; c++){ const d = audio.getChannelData(c); for (let i = 0; i < len; i++) mono[i] += d[i] / ch; }
+    const rate = 16000, ratio = audio.sampleRate / rate, outLen = Math.max(1, Math.floor(len / ratio));
+    const out = new Float32Array(outLen);
+    for (let i = 0; i < outLen; i++){
+      const x = i * ratio, i0 = Math.floor(x), i1 = Math.min(i0 + 1, len - 1), f = x - i0;
+      out[i] = mono[i0] * (1 - f) + mono[i1] * f;
+    }
+    return wavBase64(out, rate);
+  }
+
+  async function recognize(blob){
+    if (busy) return;
+    busy = true; btn.classList.add('busy'); msg('正在识别…');
+    try {
+      const b64 = await blobToWav(blob);
+      const r = await fetch(API + '/api/asr', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ audio: 'data:audio/wav;base64,' + b64 }) });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok || !d.ok) { msg('语音识别不可用：' + (d.error || r.status)); return; }
+      const text = (d.text || '').trim();
+      if (!text) { msg('没听清，再说一次？'); return; }
+      insert(text); msg('识别完成，可编辑后发送');
+    } catch (e) {
+      msg('识别失败：' + (e && e.message ? e.message : e));
+    } finally {
+      busy = false; btn.classList.remove('busy');
+    }
+  }
+
+  btn.addEventListener('click', function(){ if (!busy) file.click(); });
+  file.addEventListener('change', function(){
+    const f = file.files && file.files[0];
+    file.value = '';
+    if (!f) return;
+    btn.classList.add('rec');
+    recognize(f).finally(function(){ btn.classList.remove('rec'); });
+  });
+})();
 </script>
 </body>
 </html>

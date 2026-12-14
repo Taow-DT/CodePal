@@ -19,6 +19,7 @@ app.get('/api/netinfo', (req, res) => {
   const d = net.detectLanIp();
   res.json({ baseUrl: net.getBase(), lanIp: d.ip, iface: d.iface, candidates: d.candidates, port: net.port() });
 });
+app.use('/api/asr', require('./routes/asr'));
 app.use('/api/auth', require('./routes/auth'));
 app.use('/api', require('./routes/chat'));
 app.use('/v1', require('./routes/chat'));
@@ -48,4 +49,10 @@ if (MPORT && MPORT !== Number(PORT)) {
     netlib.setMobileReady(true);
     console.log(`[CodePal Auth] 手机入口 http://${netlib.detectLanIp().ip}${MPORT === 80 ? '' : ':' + MPORT}/`);
   });
+}
+
+// 语音识别：后台延迟预热，第一次点麦克风就不用等模型加载
+if (config.asr && config.asr.warmup !== false) {
+  const timer = setTimeout(() => require('./asr').warmup(), 8000);
+  if (timer.unref) timer.unref();
 }

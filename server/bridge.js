@@ -14,13 +14,17 @@ function norm(p) {
 function read(p) { try { return JSON.parse(fs.readFileSync(norm(p), 'utf8')); } catch (e) { return null; } }
 function resolveLlm() {
   const local = read(LOCAL) || {};
-  if (local.codepalConfigPath) {
-    const c = read(local.codepalConfigPath);
-    if (c && c.llm && c.llm.api_key) return Object.assign({}, c.llm, { source: '原 CodePal 配置' });
-  }
-  if (process.env.CODEPAL_CONFIG) {
-    const c = read(process.env.CODEPAL_CONFIG);
-    if (c && c.llm && c.llm.api_key) return Object.assign({}, c.llm, { source: '环境变量配置' });
+  // 依次找可用的 Key 配置：
+  //   1) server/config.json 里显式指定的 codepalConfigPath
+  //   2) 上一层目录的 config.json（便携版解压后就是它）
+  //   3) 环境变量 CODEPAL_CONFIG
+  const candidates = [];
+  if (local.codepalConfigPath) candidates.push({ p: local.codepalConfigPath, from: '原 CodePal 配置' });
+  candidates.push({ p: path.join(__dirname, '..', 'config.json'), from: '程序目录 config.json' });
+  if (process.env.CODEPAL_CONFIG) candidates.push({ p: process.env.CODEPAL_CONFIG, from: '环境变量配置' });
+  for (const c of candidates) {
+    const cfg = read(c.p);
+    if (cfg && cfg.llm && cfg.llm.api_key) return Object.assign({}, cfg.llm, { source: c.from });
   }
   return { base_url: 'https://api.deepseek.com/v1', api_key: local.deepseek?.api_key || '', model: local.deepseek?.model || 'deepseek-chat', source: '本地配置' };
 }
