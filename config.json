@@ -2,7 +2,9 @@
   "llm": {
     "base_url": "https://api.deepseek.com/v1",
     "api_key": "",
-    "model": "deepseek-chat"
+    "model": "deepseek-chat",
+    "temperature": 0.3,
+    "max_tokens": 2048
   },
   "workspace": ".",
   "mcp_servers": [
@@ -13,8 +15,17 @@
         "mcp/mcp_text.py"
       ],
       "timeout": 8
+    },
+    {
+      "name": "codepal-fs",
+      "command": "python",
+      "args": [
+        "mcp/mcp_fs.py"
+      ],
+      "timeout": 8
     }
   ],
+  "disabled_skills": [],
   "github": {
     "token": "",
     "owner": "",

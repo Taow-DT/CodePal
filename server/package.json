@@ -1,0 +1,9 @@
+{
+  "name": "codepal-auth-server",
+  "version": "1.0.0",
+  "private": true,
+  "description": "CodePal 微信登录后端（供原程序右侧登录按钮 + 手机网页对话复用）",
+  "main": "index.js",
+  "scripts": { "start": "node index.js" },
+  "dependencies": { "express": "^4.21.2", "qrcode": "^1.5.4" }
+}

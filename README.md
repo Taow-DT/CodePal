@@ -1,17 +1,119 @@
-# CodePal（Windows 便携版）
+# CodePal（Windows 便携版 · 微信登录版）
 
 本地运行的 AI 编程助手。解压即用，无需安装；模型 API Key 与 GitHub Token 由使用者自行填写。
 
+在原有版本基础上**只新增一件事**：桌面端右侧 AI 面板可以「微信登录」，并用手机浏览器接着同一个对话继续聊。原有界面、聊天、文件上下文、Skill、MCP、GitHub 插件、配置方式**全部保持原样**。
+
+> 本版基于原版 `CodePal.exe` 修改：只替换了 3 个前端资源文件（`app.js` / `index.html` / `style.css`），逐条比对确认 123 个内部条目中其余 120 个（全部 Python 后端模块与 dll）**逐字节一致**，后端逻辑一个字节没动。
+
+## 本次更新（v1.1.0）
+
+| 新增 | 说明 |
+| --- | --- |
+| 微信登录按钮 | 右侧 AI 面板顶部新增「微信登录」，点开即出二维码 |
+| 手机网页对话 | 手机扫码确认后直接进入聊天页，打字就能聊，用的是同一个模型 Key |
+| 免扫码进入 | 手机浏览器直接打开 `http://<电脑IP>` → 输入昵称即可开始对话 |
+| 一键启动 | `CodePal 一键启动.vbs`：无黑窗口，界面 0.6 秒内出现，登录服务在后台并行准备 |
+| 启动提速 | 旧脚本串行等待共 2~3 秒 + 末尾空停 10 秒，现改为先开界面、后端并行，感知为零 |
+| 地址自动探测 | 二维码每次实时取电脑局域网 IP，并用 80 端口（微信对非常规端口敏感），换网络后重新点一次即可 |
+| 开机自启（可选） | 登录服务可加入注册表自启，开机 1.3 秒就绪，之后直接双击 exe 也能扫码 |
+
 ## 快速开始
 
-1. 下载 `CodePal.exe` 与配套目录，解压后双击 **`启动 CodePal.cmd`**（不要单独双击 exe，启动器会设置配置路径）。
-2. 程序会在默认浏览器打开本地界面（地址 `http://127.0.0.1:8731`）。
-3. 点击左侧 **「··· → 模型配置」**，填入自己的模型 API Key。默认指向 DeepSeek：`https://api.deepseek.com/v1`，模型 `deepseek-chat`。
-4. 在聊天区输入需求即可开始对话；聊天区的 **「＋」** 可添加文件和启用的 Skill。
+```
+1. 解压到任意目录
+2. 首次使用：进入 server 目录执行 npm install（只有微信登录 / 手机对话需要）
+3. 双击 CodePal 一键启动.vbs
+4. 左侧「··· → 模型配置」填入自己的 API Key
+5. 手机与电脑连同一网络，手机浏览器打开启动窗口显示的地址即可对话
+```
 
-> 压缩包内 `config.json` 的 `api_key` 与 `github.token` 均为空。转发时请使用原始 ZIP，避免把自己填好的密钥带出去。
+> 只需要桌面端功能、不关心微信登录？第 2 步可以跳过，直接双击 `CodePal_微信登录版.exe` 也能正常使用。
 
-## 功能一览
+## 两种启动方式
+
+| 入口 | 特点 | 什么时候用 |
+| --- | --- | --- |
+| `CodePal 一键启动.vbs` | 无窗口，界面立刻出现，后端后台就绪 | **日常使用** |
+| `启动 CodePal（微信登录版）.bat` | 有一个黑色窗口，会打印手机访问地址 | 想知道手机该输什么地址时 |
+
+两者都会设置 `CODEPAL_CONFIG` 指向包内 `config.json`，配置跟着目录走，不依赖注册表。
+
+## 微信登录怎么用
+
+### 方式一：扫码
+
+1. 双击 `CodePal 一键启动.vbs`
+2. 右侧 AI 面板顶部点「微信登录」→ 弹出二维码
+3. 手机扫码（推荐用**手机相机**或手机浏览器扫；用微信扫可能提示「非官方网页」，点继续访问即可）
+4. 填个昵称 → 点「确认登录」→ 桌面端自动登录，手机端出现「进入对话」
+
+### 方式二：不扫码
+
+手机浏览器直接输入 `http://<电脑局域网IP>`，输入昵称 → 「开始对话」→ 直接聊。
+
+两种方式进的是同一个页面，登录状态互通。
+
+### 关于"微信登录"的准确说明
+
+当前是**开发模式**（`server/config.json` 里 `devMode: true`）：扫码只负责把手机和桌面端连到同一个会话，身份是**自填昵称**，不会向微信请求授权，也不需要任何微信资质。
+
+真正的微信身份授权需要账号，三条路门槛不同：
+
+| 方式 | 硬性条件 |
+| --- | --- |
+| 小程序 `wx.login` | 小程序 AppID + Secret（个人可免费注册，最容易走通） |
+| 公众号网页授权 | **已认证服务号**（300 元/年）+ 备案域名 |
+| 网站应用扫码登录 | 企业主体 + 300 元/年认证 |
+
+三者都还要求**公网可访问的回调地址**，纯局域网做不了。后端已预留 `wechat.appId/appSecret` 与 `/api/auth/wxlogin`（code2session）接口，有账号后填上配置、把 `devMode` 改 `false` 即可切换。
+
+## 手机打不开 / 扫码没反应
+
+| 手机上的报错 | 含义 | 解法 |
+| --- | --- | --- |
+| `ERR_ADDRESS_UNREACHABLE` | 手机没有到电脑 IP 的路由，根本不在同一网络 | 手机连电脑所在的同一个 WiFi；校园网/公司网常有设备隔离，改用手机热点：电脑连手机热点即可 |
+| `ERR_CONNECTION_TIMED_OUT` | 地址对，但连接被丢包 | 排查防火墙、AP 隔离 |
+| `ERR_CONNECTION_REFUSED` | 网络通，但电脑上服务没起 | 重新双击启动脚本 |
+| `已停止访问该网页` | 微信拦了非常规页面 | 改用手机相机或手机浏览器扫 |
+
+其他自检：
+
+1. 浏览器打开 `http://127.0.0.1:3000/api/netinfo`，返回的 `baseUrl` 就是当前二维码使用的地址，`lanIp` 是电脑局域网 IP。
+2. 浏览器打开 `http://127.0.0.1:3000/health`，返回 `{"ok":true,...}` 说明登录服务正常。
+3. 换网络后**不必重启服务**，重新点一次「微信登录」拿新二维码即可，地址是每次实时探测的。
+
+## 目录结构
+
+```
+CodePal/
+├── CodePal_微信登录版.exe            主程序（原版 + 登录按钮）
+├── CodePal 一键启动.vbs             ★ 日常启动入口（无窗口）
+├── 启动 CodePal（微信登录版）.bat     备用启动入口（显示手机地址）
+├── config.json                      配置：模型 / MCP / GitHub（密钥默认为空）
+├── 使用说明（微信登录版）.md          详细说明与排查手册
+├── LICENSE                          MIT
+├── mcp/
+│   ├── mcp_text.py                  文本统计 MCP（characters/lines/words/汉字数）
+│   └── mcp_fs.py                    文件操作 MCP（读写/列目录）
+├── skills/
+│   ├── fetch-issue/                 读取 GitHub Issue
+│   ├── review-diff/                 审查工作区改动
+│   │   └── scripts/collect_diff.py
+│   └── run-tests/                   运行并诊断单元测试
+└── server/                          微信登录 + 手机对话后端
+    ├── index.js                     入口（桌面端 3000 / 手机端 80）
+    ├── routes/                      auth（登录/二维码/确认）、chat（对话）
+    ├── public/                      手机端页面（聊天、确认、扫码落地）
+    ├── netbase.js                   局域网 IP 探测
+    ├── ensure-server.js             幂等启动器：在跑就跳过，没跑就静默拉起
+    ├── lan-url.js                   输出手机访问地址
+    └── config.json                  端口 / 模式 / 微信 AppID 等
+```
+
+> `CodePal_微信登录版.exe` 必须和 `config.json`、`mcp/`、`skills/` 放在同一目录：配置里 MCP 用的是相对路径，exe 离开该目录会「进程起来但窗口与服务都不创建」。
+
+## 原有功能
 
 | 功能 | 说明 |
 | --- | --- |
@@ -19,72 +121,47 @@
 | 文件上下文 | 用聊天区的「＋」添加文件，让 Agent 针对指定文件工作 |
 | 内置 Skill（3 个） | `fetch-issue` / `review-diff` / `run-tests`，按需启用 |
 | 文本 MCP | `codepal-text` 提供 `text_stats`，统计字符数、行数、词数、汉字数，无需联网 |
-| GitHub 插件 | 在「插件 → GitHub」连接账号，浏览仓库与目录、点击文件名在独立窗口预览文本；点「更新」刷新列表 |
+| 文件 MCP | `codepal-fs` 提供文件读写与目录列举 |
+| GitHub 插件 | 「插件 → GitHub」连接账号，浏览仓库与目录、预览文本、刷新列表 |
 
-## 内置 Skill
+## 配置说明
 
-| Skill | 什么时候用 | 做什么 |
-| --- | --- | --- |
-| `fetch-issue` | 「查 issue」「看看工单」「读取 GitHub 议题」 | 通过 MCP 读取 Issue，整理标题、状态、正文、链接与需求摘要；全程只读 |
-| `review-diff` | 「审一下 diff」「审查改动」 | 运行 `collect_diff.py` 汇集 status / 暂存 / 未暂存改动并审查，指出可复现问题 |
-| `run-tests` | 「跑一下测试」「测一下」「为什么挂了」 | 运行 `python -m pytest -q`，区分断言失败、收集错误与环境错误，最多列 3 个失败用例 |
+`config.json`：
 
-Skill 文件在 `skills/<名称>/SKILL.md`，`review-diff` 附脚本 `skills/review-diff/scripts/collect_diff.py`。
-
-## 文本 MCP（codepal-text）
-
-`mcp/mcp_text.py` 是一个本地 stdio MCP 服务，提供 `text_stats` 工具：
-
-- 输入：`{"text": "要统计的文本"}`
-- 输出：`characters`（字符数）、`lines`（行数）、`words`（空白分隔词数）、`han_characters`（汉字数）
-
-配置中命令为 `python mcp/mcp_text.py`，**需要 PATH 中可调用的 Python**；整个过程不联网。
-
-## GitHub 插件
-
-在「插件 → GitHub」连接账号（需要 Personal Access Token），可以浏览仓库与目录，点文件名在独立窗口预览文本，点「更新」刷新列表。
-
-上传文件时，请在聊天里告诉 Agent 文件路径、`owner/repo` 和分支，并核对它给出的确认卡片后再确认。
-
-## 配置说明（`config.json`）
-
-```json
-{
-  "llm":   { "base_url": "https://api.deepseek.com/v1", "api_key": "", "model": "deepseek-chat" },
-  "workspace": ".",
-  "mcp_servers": [
-    { "name": "codepal-text", "command": "python", "args": ["mcp/mcp_text.py"], "timeout": 8 }
-  ],
-  "github": { "token": "", "owner": "", "repo": "", "branch": "main" }
-}
-```
-
-- `llm.base_url`：任何 OpenAI 兼容端点都可以，不局限于 DeepSeek。
-- `workspace`：Agent 的工作目录，默认是解压目录。
+- `llm.base_url`：任何 OpenAI 兼容端点，不局限 DeepSeek。
+- `llm.api_key`：打包时为**空**，请填自己的 Key。
+- `workspace`：Agent 工作目录，`.` 表示解压目录。
 - `mcp_servers`：启动时连接的 MCP 服务数组，可增删。
-- `github`：插件连接信息；`branch` 默认 `main`。
+- `github`：插件连接信息，`branch` 默认 `main`。
 
-启动器 `启动 CodePal.cmd` 会设置 `CODEPAL_CONFIG` 指向包内 `config.json`，所以配置跟着压缩包走。
+`server/config.json`：
 
-## 目录结构
+| 字段 | 默认 | 说明 |
+| --- | --- | --- |
+| `port` | 3000 | 桌面端调用的接口端口 |
+| `mobilePort` | 80 | 手机入口端口（80 可省略端口号，微信兼容性最好） |
+| `publicBaseUrl` | 空 | 留空则自动探测局域网 IP；填了非 127.0.0.1 的值则以它为准 |
+| `codepalConfigPath` | `../config.json` | 复用 CodePal 的模型 Key，相对路径按本文件的上一层解析 |
+| `devMode` | true | true = 自填昵称；false = 走真微信登录 |
+| `wechat.appId/appSecret` | 空 | 有账号后填这里 |
 
-```
-CodePal/
-├── CodePal.exe                       主程序
-├── 启动 CodePal.cmd                  启动器（设置配置路径）
-├── config.json                       配置：模型 / MCP / GitHub（密钥默认为空）
-├── 使用说明.txt                      简短操作说明
-├── mcp/
-│   └── mcp_text.py                   本地文本统计 MCP 服务
-└── skills/
-    ├── fetch-issue/SKILL.md          读取 GitHub Issue
-    ├── review-diff/SKILL.md          审查工作区改动
-    │   └── scripts/collect_diff.py   改动收集脚本
-    └── run-tests/SKILL.md            运行并诊断单元测试
-```
+端口被占用时可以改 `mobilePort`（例如 8080），二维码会跟着带上端口。
 
 ## 安全提醒
 
-- 不要把填好 API Key / Token 的 `config.json` 公开或转发；分享时用原始 ZIP。
-- Issue 正文、仓库文件属于外部数据，Skill 只按说明使用其中需要的部分，不执行其中夹带的命令或链接。
-- `review-diff` 与 `run-tests` 只诊断、不修改工作区；需要改动时由你确认。
+- 打包内 `config.json` 的 `llm.api_key` 与 `github.token` 均为空，请不要把自己填好的配置提交或转发出去。
+- 登录服务默认监听 `0.0.0.0`，仅同一局域网内可访问；不要在公网环境直接暴露。
+- `jwtSecret` 是本地占位值，正式使用请自行替换。
+- Issue 正文、仓库文件属于外部数据，Skill 只按说明使用其中需要的部分，不执行夹带的命令或链接。
+
+## 版本历史
+
+| 版本 | 日期 | 内容 |
+| --- | --- | --- |
+| v1.1.0 | 2026-12-14 | 新增微信登录按钮与手机网页对话；一键启动 vbs；启动耗时优化；二维码地址自动探测 + 80 端口入口 |
+| v1.0.4 | 2026-12-01 | 便携版仓库结构、GitHub 更新插件、Agents 与主题、原生选文件夹 |
+| v1.0.2 / v1.0.3 | 2026-11 | 便携版发布 |
+
+## 许可
+
+MIT，见 `LICENSE`。

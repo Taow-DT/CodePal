@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CodePal 扫码登录</title>
+<style>
+  body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:#f5f6f8;color:#1f2329;padding:24px}
+  .card{max-width:400px;margin:40px auto;background:#fff;border-radius:16px;padding:26px;box-shadow:0 8px 30px rgba(0,0,0,.06)}
+  h1{font-size:20px;margin-bottom:6px}.sub{color:#8a9099;font-size:14px;margin-bottom:20px}
+  label{display:block;font-size:14px;color:#646a73;margin-bottom:6px}
+  input{width:100%;padding:12px;border:1px solid #dee0e3;border-radius:10px;font-size:16px;margin-bottom:14px}
+  button{width:100%;padding:13px;border:0;border-radius:10px;background:#07c160;color:#fff;font-size:16px;font-weight:600}
+  button:disabled{background:#c8c9cc}.msg{margin-top:14px;text-align:center;font-size:14px;color:#646a73}
+  .ok{color:#07c160}.err{color:#f54a45}
+</style>
+</head>
+<body>
+<div class="card">
+  <h1>CodePal 桌面登录</h1>
+  <div class="sub">确认后，桌面端会使用当前账号登录</div>
+  <label>昵称（开发模式）</label>
+  <input id="nick" value="体验用户" placeholder="输入昵称">
+  <button id="btn" onclick="go()">确认登录</button>
+  <div class="msg" id="msg"></div>
+</div>
+<script>
+const ticket=new URLSearchParams(location.search).get('ticket');
+const $=id=>document.getElementById(id);
+async function api(p,o){const r=await fetch(location.origin+p,o);return r.json()}
+async function go(){
+  if(!ticket){$('msg').textContent='缺少票据';return}
+  $('btn').disabled=true;$('msg').textContent='正在确认…';
+  try{
+    let token=localStorage.getItem('codepal_token');
+    if(!token){const r=await api('/api/auth/devlogin',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({nickname:$('nick').value||'体验用户'})});if(r.error)throw new Error(r.error);token=r.token;localStorage.setItem('codepal_token',token)}
+    const r=await api('/api/auth/confirm',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ticket,token})});
+    if(r.error)throw new Error(r.error);
+    $('msg').textContent='登录成功！请回到桌面端。';$('msg').className='msg ok';$('btn').textContent='已确认';
+  }catch(e){$('msg').textContent='失败：'+e.message;$('msg').className='msg err';$('btn').disabled=false}
+}
+</script>
+</body>
+</html>

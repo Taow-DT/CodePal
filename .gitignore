@@ -1,0 +1,16 @@
+# ---------- 登录后端 ----------
+server/node_modules/
+server/data/
+server/server.log
+npm-debug.log*
+
+# ---------- Python ----------
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# ---------- 运行时产物 ----------
+.codepal-uploads/
+Thumbs.db
+.DS_Store
+*.swp

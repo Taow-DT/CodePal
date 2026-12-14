@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CodePal AI · 手机对话</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:#f5f6f8;color:#1f2329;height:100vh;display:flex;flex-direction:column}
+  header{height:56px;background:#fff;border-bottom:1px solid #e8eaed;display:flex;align-items:center;justify-content:space-between;padding:0 16px;flex:none}
+  .brand{font-size:16px;font-weight:600;display:flex;align-items:center;gap:8px}
+  .logo{width:26px;height:26px;border-radius:8px;background:#07c160;color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:14px}
+  .btn{padding:7px 13px;border:0;border-radius:8px;background:#07c160;color:#fff;font-size:13px;cursor:pointer}
+  .btn.ghost{background:#fff;border:1px solid #dee0e3;color:#646a73}
+  .status{font-size:11px;color:#8a9099}
+  .chat{flex:1;overflow-y:auto;padding:16px}
+  .welcome{text-align:center;margin-top:22vh;color:#8a9099}
+  .welcome .logo{width:56px;height:56px;border-radius:16px;font-size:24px}
+  .welcome h1{color:#1f2329;font-size:20px;margin-top:14px}
+  .welcome p{margin-top:8px;font-size:13px}
+  .quick{margin-top:20px;display:flex;gap:8px;justify-content:center;align-items:center;padding:0 28px}
+  .quick input{flex:1;max-width:170px;padding:11px 12px;border:1px solid #dee0e3;border-radius:10px;font-size:15px;text-align:center;font-family:inherit}
+  .quick input:focus{outline:none;border-color:#07c160}
+  .quick button{padding:11px 20px;border:0;border-radius:10px;background:#07c160;color:#fff;font-size:15px;font-weight:600;white-space:nowrap}
+  .quick button:disabled{background:#c8c9cc}
+  .row{display:flex;gap:9px;margin-bottom:16px;align-items:flex-start}
+  .row.me{flex-direction:row-reverse}
+  .av{flex:none;width:30px;height:30px;border-radius:9px;color:#fff;font-size:12px;display:flex;align-items:center;justify-content:center}
+  .av.ai{background:#07c160}.av.me{background:#4a90e2}
+  .bubble{max-width:78%;padding:10px 13px;background:#fff;border:1px solid #eceef0;border-radius:4px 13px 13px 13px;font-size:15px;line-height:1.7;white-space:pre-wrap;word-break:break-word}
+  .row.me .bubble{background:#07c160;color:#fff;border-color:#07c160;border-radius:13px 4px 13px 13px}
+  .composer{flex:none;padding:10px 12px 14px;background:#fff;border-top:1px solid #e8eaed;display:flex;gap:8px;align-items:flex-end}
+  textarea{flex:1;min-height:42px;max-height:140px;resize:vertical;padding:11px 12px;border:1px solid #dee0e3;border-radius:10px;font-size:15px;font-family:inherit}
+  textarea:focus{outline:none;border-color:#07c160}
+  .send{padding:0 18px;height:42px;border-radius:10px;font-size:15px}
+  .send:disabled{background:#c8c9cc}
+  .mask{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:50}
+  .card{width:320px;background:#fff;border-radius:16px;padding:22px;text-align:center;position:relative}
+  .close{position:absolute;right:12px;top:8px;background:none;border:0;font-size:22px;color:#8a9099;cursor:pointer}
+  .card h2{font-size:17px;margin-bottom:6px}.card .sub{font-size:13px;color:#8a9099;margin-bottom:14px}
+  #qr img{width:210px;height:210px;border-radius:8px}
+  .hint{margin-top:12px;font-size:12px;color:#8a9099}.lmsg{margin-top:8px;font-size:13px;color:#07c160}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><span class="logo">C</span> CodePal AI</div>
+  <div style="display:flex;align-items:center;gap:8px">
+    <span class="status" id="llm"></span>
+    <span id="out"><button class="btn" onclick="openLogin()">微信登录</button></span>
+    <span id="in" style="display:none"><span class="status" id="nick"></span><button class="btn ghost" onclick="logout()">退出</button></span>
+  </div>
+</header>
+<div class="chat" id="chat">
+  <div class="welcome" id="welcome"><div class="logo">C</div><h1>CodePal AI</h1><p>输入昵称，直接开始对话</p>
+    <div class="quick"><input id="qn" value="体验用户" maxlength="16" placeholder="昵称"><button id="qbtn" onclick="quickLogin()">开始对话</button></div>
+  </div>
+  <div id="msgs"></div>
+</div>
+<div class="composer"><textarea id="input" placeholder="输入消息，Enter 发送"></textarea><button class="send btn" id="send" onclick="send()" disabled>发送</button></div>
+<div class="mask" id="mask" style="display:none">
+  <div class="card"><button class="close" onclick="closeLogin()">×</button><h2>微信扫码登录</h2>
+    <div class="sub">手机浏览器扫码，确认后即可对话</div>
+    <div id="qr"><img id="qrimg" alt="二维码"></div>
+    <div class="hint" id="hint">生成中…</div><div class="lmsg" id="lmsg"></div>
+  </div>
+</div>
+<script>
+const API=location.origin;let token=localStorage.getItem('codepal_token')||'',poll=null;
+async function api(p,o={}){const h={'Content-Type':'application/json'};if(o.auth&&token)h.Authorization='Bearer '+token;const r=await fetch(API+p,{method:o.method||'GET',headers:h,body:o.body?JSON.stringify(o.body):undefined});return{status:r.status,data:await r.json().catch(()=>({}))}}
+async function checkLlm(){const r=await api('/api/llm-status');const e=document.getElementById('llm');e.textContent=r.data.ready?('模型就绪 '+r.data.keyMasked):'模型未配置';e.style.color=r.data.ready?'#07c160':''}
+checkLlm();
+function apply(t,n){token=t;localStorage.setItem('codepal_token',t);document.getElementById('out').style.display='none';document.getElementById('in').style.display='inline';document.getElementById('nick').textContent=n||'已登录';document.getElementById('send').disabled=false;const w=document.getElementById('welcome');if(w)w.style.display='none'}
+async function restore(){if(!token)return;const r=await api('/api/sessions',{auth:true});if(r.status===200)apply(token,localStorage.getItem('nick')||'已登录');else logout()}
+restore();
+function logout(){token='';localStorage.removeItem('codepal_token');document.getElementById('out').style.display='inline';document.getElementById('in').style.display='none';document.getElementById('send').disabled=true;document.getElementById('welcome').style.display='block'}
+async function quickLogin(){
+  const n=(document.getElementById('qn').value||'').trim()||'体验用户';
+  const btn=document.getElementById('qbtn');btn.disabled=true;btn.textContent='进入中…';
+  try{
+    const r=await api('/api/auth/devlogin',{method:'POST',body:{nickname:n}});
+    if(!r.data.token)throw new Error(r.data.error||'登录失败');
+    localStorage.setItem('nick',n);apply(r.data.token,n);
+  }catch(e){btn.disabled=false;btn.textContent='重试';alert('登录失败：'+(e.message||e))}
+}
+function openLogin(){document.getElementById('mask').style.display='flex';document.getElementById('qrimg').removeAttribute('src');document.getElementById('hint').textContent='生成中…';document.getElementById('lmsg').textContent='';startQr()}
+function closeLogin(){document.getElementById('mask').style.display='none';if(poll)clearInterval(poll)}
+async function startQr(){try{const r=await api('/api/auth/ticket',{method:'POST',body:{}});const q=await api('/api/auth/qrcode?ticket='+encodeURIComponent(r.data.ticket));document.getElementById('qrimg').src=q.data.dataUrl;document.getElementById('hint').textContent='扫码后点确认';poll=setInterval(async()=>{const s=await api('/api/auth/ticket/'+encodeURIComponent(r.data.ticket));if(s.data.status==='confirmed'){clearInterval(poll);localStorage.setItem('nick',s.data.user?.nickname||'');apply(s.data.token,s.data.user?.nickname);document.getElementById('lmsg').textContent='登录成功';setTimeout(closeLogin,700)}},1500)}catch(e){document.getElementById('hint').textContent='失败：'+e.message}}
+function add(role,text){document.getElementById('welcome').style.display='none';const row=document.createElement('div');row.className='row'+(role==='user'?' me':'');const av=document.createElement('div');av.className='av '+(role==='user'?'me':'ai');av.textContent=role==='user'?'我':'AI';const b=document.createElement('div');b.className='bubble';b.textContent=text;row.appendChild(av);row.appendChild(b);document.getElementById('msgs').appendChild(row);window.scrollTo(0,document.body.scrollHeight);return b}
+async function send(){const text=document.getElementById('input').value.trim();if(!text||!token)return;document.getElementById('input').value='';add('user',text);const b=add('assistant','思考中…');document.getElementById('send').disabled=true;
+ try{const res=await fetch(API+'/v1/chat/completions',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({messages:[{role:'user',content:text}],stream:true})});const reader=res.body.getReader(),dec=new TextDecoder();let full='',buf='';
+ while(true){const{done,value}=await reader.read();if(done)break;buf+=dec.decode(value,{stream:true});let i;while((i=buf.indexOf('\n'))>=0){const line=buf.slice(0,i).trim();buf=buf.slice(i+1);if(!line.startsWith('data:'))continue;const p=line.slice(5).trim();if(p==='[DONE]')continue;try{const j=JSON.parse(p);const d=j.choices?.[0]?.delta?.content||'';if(d){full+=d;b.textContent=full;window.scrollTo(0,document.body.scrollHeight)}}catch(e){}}}
+ if(!full)b.textContent='请求失败，请检查模型配置';
+ }catch(e){b.textContent='出错：'+e.message}
+ document.getElementById('send').disabled=false}
+document.getElementById('input').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send()}});
+</script>
+</body>
+</html>

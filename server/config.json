@@ -1,0 +1,14 @@
+{
+  "port": 3000,
+  "host": "0.0.0.0",
+  "publicBaseUrl": "",
+  "devMode": true,
+  "codepalConfigPath": "../config.json",
+  "_note": "publicBaseUrl 留空时自动探测电脑局域网 IP（手机扫码用）；codepalConfigPath 指向上一层的 config.json，可复用你在 CodePal 里填的模型 Key",
+  "wechat": {
+    "appId": "",
+    "appSecret": ""
+  },
+  "jwtSecret": "codepal-local-secret-change-me",
+  "mobilePort": 80
+}
